@@ -537,7 +537,7 @@ class TestNight:
 
 
 def test_prayer_day_on_date_max_does_not_overflow() -> None:
-    times = _times()
+    times = PARIS
     day = prayer_day(times, date.max)
     assert day is not None
     assert day.date == date.max
