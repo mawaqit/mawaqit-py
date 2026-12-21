@@ -460,14 +460,11 @@ def _prayer(
     # An Isha earlier than Maghrib is after midnight, in summer far from the equator.
     # Not any other prayer: a mistake of the mosque, like 16:30 for Fajr, would move the
     # whole day.
-    next_day = _zoned(day + timedelta(days=1), parsed, tz)
-    if (
-        after
-        and at.timestamp() < after.at.timestamp()
-        and next_day.timestamp() - after.at.timestamp() < _HALF_DAY.total_seconds()
-    ):
-        day += timedelta(days=1)
-        at = next_day
+    if after and at.timestamp() < after.at.timestamp() and day < date.max:
+        next_day = _zoned(day + timedelta(days=1), parsed, tz)
+        if next_day.timestamp() - after.at.timestamp() < _HALF_DAY.total_seconds():
+            day += timedelta(days=1)
+            at = next_day
     return Prayer(name, at, _iqama(at, iqama, day, tz) if iqama else None)
 
 
