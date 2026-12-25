@@ -3,6 +3,20 @@
 All notable changes to this library. It follows
 [Semantic Versioning](https://semver.org).
 
+## 2.8.1 - 2026-12-25
+
+### Fixed
+
+- `calculate_prayer_times()`: Fajr or Isha could be hours off on a day of the year, at
+  latitudes from about 46° up, where the sun barely reaches its angle: Isha was at
+  17:14 in Birmingham on 21 July 2027, before Asr, instead of 23:31. adhan-js has the
+  same error. The other times are the same, but for a few Fajr and Isha with
+  `middle_of_the_night`, which move closer to their angle.
+- Near the polar circles, Asr could be hours off around the polar night: it was at
+  19:13 in Tromsø on 19 January 2027, after Maghrib, instead of 12:18. Shuruq and
+  Maghrib also move by a few minutes on the days the sun barely rises or sets. The
+  same minutes as mawaqit-js 1.7.1.
+
 ## 2.8.0 - 2026-11-17
 
 ### Changed

@@ -24,7 +24,8 @@
 Ported from mawaqit-js, itself ported from adhan-js 4.4.6
 (https://github.com/batoulapps/adhan-js), after Jean Meeus' Astronomical Algorithms.
 The equations keep the order of operations of adhan-js, and the instants are
-milliseconds like JavaScript dates, so the times are the same to the millisecond.
+milliseconds like JavaScript dates, so the times are the same to the millisecond, but
+where its correction of an hour angle fails: see `_corrected_hour_angle()`.
 """
 
 from __future__ import annotations
@@ -39,6 +40,9 @@ DAY = 86_400_000
 
 # Where the sun rises and sets every day of the year.
 _POLAR_LATITUDE = 65
+# How far from its angle the sun can be at a corrected time, in degrees. Almost every
+# correction is well within it, and keeps the time of adhan-js.
+_MAX_ALTITUDE_ERROR = 0.1
 _HALF_MINUTE = 30
 
 
@@ -441,20 +445,25 @@ def _corrected_hour_angle(
         return math.nan
     big_h0 = _radians_to_degrees(math.acos(cos_h0))
     m = m0 + big_h0 / 360 if after_transit else m0 - big_h0 / 360
-    theta = _unwind_angle(solar.apparent_sidereal_time + 360.985647 * m)
-    a = _unwind_angle(
-        _interpolate_angles(
-            solar.right_ascension,
-            prev_solar.right_ascension,
-            next_solar.right_ascension,
-            m,
+
+    def sun_at(time: float) -> tuple[float, float, float]:
+        """The declination, the local hour angle and the altitude of the sun."""
+        theta = _unwind_angle(solar.apparent_sidereal_time + 360.985647 * time)
+        a = _unwind_angle(
+            _interpolate_angles(
+                solar.right_ascension,
+                prev_solar.right_ascension,
+                next_solar.right_ascension,
+                time,
+            )
         )
-    )
-    delta = _interpolate(
-        solar.declination, prev_solar.declination, next_solar.declination, m
-    )
-    h = theta - lw - a
-    altitude = _altitude_of_celestial_body(latitude, delta, h)
+        delta = _interpolate(
+            solar.declination, prev_solar.declination, next_solar.declination, time
+        )
+        h = theta - lw - a
+        return delta, h, _altitude_of_celestial_body(latitude, delta, h)
+
+    delta, h, altitude = sun_at(m)
     term3 = altitude - h0
     term4 = (
         360
@@ -463,6 +472,22 @@ def _corrected_hour_angle(
         * math.sin(_degrees_to_radians(h))
     )
     dm = term3 / term4
+    if abs(sun_at(m + dm)[2] - h0) > _MAX_ALTITUDE_ERROR:
+        # Unlike adhan-js: where the sun barely reaches the angle, near midnight or
+        # noon, term4 is almost zero and the correction can be hours off. Search the
+        # half day instead.
+        above = m0
+        below = m0 + 0.5 if after_transit else m0 - 0.5
+        if sun_at(below)[2] > h0:
+            return math.nan
+        # Half a day, halved 30 times: far less than a second.
+        for _ in range(30):
+            middle = (above + below) / 2
+            if sun_at(middle)[2] > h0:
+                above = middle
+            else:
+                below = middle
+        return below * 24
     return (m + dm) * 24
 
 
