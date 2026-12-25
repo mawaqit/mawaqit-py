@@ -6,7 +6,7 @@ times.
 ## The times of mawaqit-js
 
 `mawaqit-js/mawaqit-js.json` holds the times of `calculatePrayerTimes()` of
-[mawaqit-js](https://github.com/mawaqit/mawaqit-js) 1.7.0, the TypeScript twin of
+[mawaqit-js](https://github.com/mawaqit/mawaqit-js) 1.7.1, the TypeScript twin of
 this library, whose own tests check it against adhan-js. Python must give the same
 minutes on every day of it: random positions from pole to pole, in the time zone of
 their longitude or in a real one, from the year 1000 to 9999, with every method,
@@ -19,12 +19,12 @@ and the default settings of the countries.
 mawaqit-js, run it with Node.js where `@mawaqit/sdk` is installed:
 
 ```sh
-cd "$(mktemp -d)" && npm install @mawaqit/sdk@1.7.0
+cd "$(mktemp -d)" && npm install @mawaqit/sdk@1.7.1
 node --input-type=module < "$OLDPWD/tests/data/calculation/mawaqit-js/generate.mjs" \
   > "$OLDPWD/tests/data/calculation/mawaqit-js/mawaqit-js.json"
 ```
 
-The test expects version 1.7.0: change it with the version installed.
+The test expects version 1.7.1: change it with the version installed.
 
 ## Reference times of the MAWAQIT app
 
@@ -61,10 +61,13 @@ of mawaqit-js:
   app.
 - `days`: Fajr, Shuruq, Dhuhr, Asr, Maghrib and Isha, as the app shows them.
 - `differences`: the times where the library gives another minute than the app, by
-  day and prayer. 8 of the 32,850 times, all of them a Fajr one minute earlier, on a
-  day where the high-latitude rule sets Fajr less than a second from the
-  half-minute: the app rounds there to the next minute, mawaqit-js keeps the time of
-  adhan-js, and this library the time of mawaqit-js.
+  day and prayer. 27 of the 32,850 times:
+  - 8 are a Fajr one minute earlier, on a day where the high-latitude rule sets Fajr
+    less than a second from the half-minute: the app rounds there to the next minute,
+    mawaqit-js keeps the time of adhan-js, and this library the time of mawaqit-js.
+  - 19 are an Asr in Tromsø, in the days around the polar night when the sun barely
+    rises. The app has it up to 7 hours off, like 19:13 on 19 January, long after
+    Maghrib.
 
 The files cover Paris (`angle_15`, `muslims_of_france`), Lille and Oslo (every
 high-latitude rule), London (`north_america`), Tromsø (the midnight sun), Montreal

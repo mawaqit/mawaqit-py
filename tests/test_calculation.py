@@ -120,7 +120,7 @@ class TestSameAsMawaqitJs:
                         (json.dumps(case["position"]), day, expected, actual)
                     )
 
-        assert self.FIXTURE["version"] == "1.7.0"
+        assert self.FIXTURE["version"] == "1.7.1"
         assert compared == self.FIXTURE["rows"] > 5000
         assert mismatches[:3] == []
 
@@ -220,6 +220,44 @@ class TestCalculatePrayerTimes:
                 1:
             ],
         ]
+
+
+class TestTheDaysTheSunBarelyReachesTheAngle:
+    """The only correction of adhan-js is hours off on such a day."""
+
+    @pytest.mark.parametrize(
+        ("position", "day", "isha"),
+        [
+            # adhan-js says 17:14, 22:17, 22:38 and 08:15.
+            ((52.45, -1.85, "Europe/London"), "2027-07-21", "23:31"),
+            ((55.85, -4.25, "Europe/London"), "2028-08-04", "23:36"),
+            ((52.55, 13.45, "Europe/Berlin"), "2029-07-21", "23:30"),
+            ((55.45, -113.45, "America/Edmonton"), "2026-08-03", "23:54"),
+        ],
+        ids=["Birmingham", "Glasgow", "Berlin", "Alberta"],
+    )
+    def test_isha_is_at_night(
+        self, position: tuple[float, float, str], day: str, isha: str
+    ) -> None:
+        options = CalculationOptions(year=int(day[:4]))
+        times = calculate_prayer_times(CalculationPosition(*position), MWL, options)
+
+        assert (row(times, day) or [])[5] == isha
+
+    def test_fajr_is_not_an_hour_late(self) -> None:
+        position = CalculationPosition(54.45, -113.45, "America/Edmonton")
+        settings = replace(MWL, method="north_america")
+        options = CalculationOptions(year=2027)
+        times = calculate_prayer_times(position, settings, options)
+
+        # 03:32 the day before; adhan-js says 04:31.
+        assert (row(times, "2027-07-21") or [])[0] == "03:33"
+
+    def test_asr_is_between_dhuhr_and_maghrib_when_the_sun_barely_rises(self) -> None:
+        times = calculate_prayer_times(TROMSO, MWL, CalculationOptions(year=2027))
+
+        # adhan-js says 19:13, six hours after sunset.
+        assert (row(times, "2027-01-19") or [])[2:5] == ["11:56", "12:18", "13:05"]
 
 
 class TestIshaAfterMaghrib:
